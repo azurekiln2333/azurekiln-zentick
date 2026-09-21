@@ -96,11 +96,18 @@ class _PomodoroPageState extends State<PomodoroPage> {
   int _remainingSeconds = PomodoroMode.focus.duration.inSeconds;
   int _completedSessions = 0;
   int _focusedMinutes = 0;
+  int _focusSessionsInCycle = 0;
   bool _isRunning = false;
+  final Map<PomodoroMode, int> _durations = {
+    for (final mode in PomodoroMode.values) mode: mode.duration.inMinutes,
+  };
   final TextEditingController _taskController =
       TextEditingController(text: '深度工作');
 
-  int get _totalSeconds => _mode.duration.inSeconds;
+  Duration _durationFor(PomodoroMode mode) =>
+      Duration(minutes: _durations[mode] ?? mode.duration.inMinutes);
+
+  int get _totalSeconds => _durationFor(_mode).inSeconds;
 
   double get _progress =>
       (_totalSeconds - _remainingSeconds) / _totalSeconds;
@@ -115,6 +122,13 @@ class _PomodoroPageState extends State<PomodoroPage> {
     final now = DateTime.now();
     const weekdays = <String>['一', '二', '三', '四', '五', '六', '日'];
     return '${now.month}月${now.day}日 · 星期${weekdays[now.weekday - 1]}';
+  }
+
+  String get _cycleHint {
+    final sessionsUntilLongBreak = 4 - _focusSessionsInCycle;
+    return sessionsUntilLongBreak <= 0
+        ? '下一次休息将进入长休息。'
+        : '再完成 $sessionsUntilLongBreak 个专注阶段后，安排一次长休息。';
   }
 
   @override
@@ -164,10 +178,14 @@ class _PomodoroPageState extends State<PomodoroPage> {
       _isRunning = false;
       if (finishedMode == PomodoroMode.focus) {
         _completedSessions++;
-        _focusedMinutes += finishedMode.duration.inMinutes;
+        _focusedMinutes += _durationFor(finishedMode).inMinutes;
+        _focusSessionsInCycle++;
       }
-      _mode = finishedMode.next;
-      _remainingSeconds = _mode.duration.inSeconds;
+      if (finishedMode == PomodoroMode.longBreak) {
+        _focusSessionsInCycle = 0;
+      }
+      _mode = _nextModeAfter(finishedMode);
+      _remainingSeconds = _totalSeconds;
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -191,9 +209,42 @@ class _PomodoroPageState extends State<PomodoroPage> {
     _timer?.cancel();
     setState(() {
       _isRunning = false;
-      _mode = _mode.next;
-      _remainingSeconds = _mode.duration.inSeconds;
+      if (_mode == PomodoroMode.longBreak) {
+        _focusSessionsInCycle = 0;
+      }
+      _mode = _nextModeAfter(_mode);
+      _remainingSeconds = _totalSeconds;
     });
+  }
+
+  PomodoroMode _nextModeAfter(PomodoroMode mode) => switch (mode) {
+        PomodoroMode.focus => PomodoroMode.shortBreak,
+        PomodoroMode.shortBreak => _focusSessionsInCycle >= 4
+            ? PomodoroMode.longBreak
+            : PomodoroMode.focus,
+        PomodoroMode.longBreak => PomodoroMode.focus,
+      };
+
+  void _showSettings() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _TimerSettingsSheet(
+        initialMinutes: Map<PomodoroMode, int>.from(_durations),
+        onSave: (durations) {
+          setState(() {
+            _durations
+              ..clear()
+              ..addAll(durations);
+            if (!_isRunning) {
+              _remainingSeconds = _totalSeconds;
+            }
+          });
+          Navigator.of(context).pop();
+        },
+      ),
+    );
   }
 
   void _showStats() {
@@ -218,7 +269,7 @@ class _PomodoroPageState extends State<PomodoroPage> {
               children: [
                 _StatValue(value: '$_completedSessions', label: '完成轮次'),
                 _StatValue(value: '${_focusedMinutes}m', label: '专注时长'),
-                _StatValue(value: '${_completedSessions * 25}', label: '累计分钟'),
+                _StatValue(value: '${_focusedMinutes}m', label: '累计分钟'),
               ],
             ),
           ],
@@ -240,6 +291,11 @@ class _PomodoroPageState extends State<PomodoroPage> {
             onPressed: _showStats,
             tooltip: '查看今日统计',
             icon: const Icon(Icons.insights_outlined),
+          ),
+          IconButton(
+            onPressed: _showSettings,
+            tooltip: '计时设置',
+            icon: const Icon(Icons.tune_outlined),
           ),
           const SizedBox(width: 8),
         ],
@@ -436,7 +492,7 @@ class _PomodoroPageState extends State<PomodoroPage> {
                             ),
                             Expanded(
                               child: _StatValue(
-                                value: '${_completedSessions * 25}',
+                                value: '${_focusedMinutes}m',
                                 label: '累计分钟',
                                 crossAxisAlignment: CrossAxisAlignment.start,
                               ),
@@ -452,7 +508,7 @@ class _PomodoroPageState extends State<PomodoroPage> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '完成 4 个专注阶段后，给自己安排一次长休息。',
+                              _cycleHint,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
@@ -504,6 +560,99 @@ class _StatValue extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _TimerSettingsSheet extends StatefulWidget {
+  const _TimerSettingsSheet({
+    required this.initialMinutes,
+    required this.onSave,
+  });
+
+  final Map<PomodoroMode, int> initialMinutes;
+  final ValueChanged<Map<PomodoroMode, int>> onSave;
+
+  @override
+  State<_TimerSettingsSheet> createState() => _TimerSettingsSheetState();
+}
+
+class _TimerSettingsSheetState extends State<_TimerSettingsSheet> {
+  late final Map<PomodoroMode, int> _minutes =
+      Map<PomodoroMode, int>.from(widget.initialMinutes);
+
+  List<int> _optionsFor(PomodoroMode mode) => switch (mode) {
+        PomodoroMode.focus => [15, 20, 25, 30, 45, 60],
+        PomodoroMode.shortBreak => [3, 5, 10, 15],
+        PomodoroMode.longBreak => [10, 15, 20, 30],
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + bottomInset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('计时设置', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 4),
+          Text(
+            '根据你的节奏调整每个阶段的时长。',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ...PomodoroMode.values.map(_buildDurationRow),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => widget.onSave(_minutes),
+              icon: const Icon(Icons.check),
+              label: const Text('保存设置'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDurationRow(PomodoroMode mode) {
+    final theme = Theme.of(context);
+    final options = _optionsFor(mode);
+    final selected = _minutes[mode] ?? mode.duration.inMinutes;
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        mode == PomodoroMode.focus
+            ? Icons.center_focus_strong_outlined
+            : Icons.self_improvement_outlined,
+        color: theme.colorScheme.primary,
+      ),
+      title: Text(mode.label),
+      subtitle: Text(mode.description),
+      trailing: DropdownButton<int>(
+        value: selected,
+        borderRadius: BorderRadius.circular(12),
+        items: options
+            .map(
+              (minutes) => DropdownMenuItem<int>(
+                value: minutes,
+                child: Text('$minutes 分钟'),
+              ),
+            )
+            .toList(),
+        onChanged: (value) {
+          if (value == null) return;
+          setState(() => _minutes[mode] = value);
+        },
+      ),
     );
   }
 }
