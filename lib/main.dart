@@ -1,122 +1,509 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const QfliClockApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class QfliClockApp extends StatelessWidget {
+  const QfliClockApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFFB83B2D),
+      brightness: Brightness.light,
+    );
+
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Qfli Clock',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: colorScheme,
+        useMaterial3: true,
+        scaffoldBackgroundColor: colorScheme.surface,
+        appBarTheme: AppBarTheme(
+          backgroundColor: colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+            color: colorScheme.onSurface,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: .35),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: colorScheme.primary, width: 2),
+          ),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const PomodoroPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+enum PomodoroMode { focus, shortBreak, longBreak }
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
+extension PomodoroModeDetails on PomodoroMode {
+  String get label => switch (this) {
+        PomodoroMode.focus => '专注',
+        PomodoroMode.shortBreak => '短休息',
+        PomodoroMode.longBreak => '长休息',
+      };
 
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
+  String get description => switch (this) {
+        PomodoroMode.focus => '把注意力交给当下',
+        PomodoroMode.shortBreak => '离开屏幕，放松一下',
+        PomodoroMode.longBreak => '完成一轮，充分休息',
+      };
 
-  final String title;
+  Duration get duration => switch (this) {
+        PomodoroMode.focus => const Duration(minutes: 25),
+        PomodoroMode.shortBreak => const Duration(minutes: 5),
+        PomodoroMode.longBreak => const Duration(minutes: 15),
+      };
 
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  PomodoroMode get next => switch (this) {
+        PomodoroMode.focus => PomodoroMode.shortBreak,
+        PomodoroMode.shortBreak => PomodoroMode.focus,
+        PomodoroMode.longBreak => PomodoroMode.focus,
+      };
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class PomodoroPage extends StatefulWidget {
+  const PomodoroPage({super.key});
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  @override
+  State<PomodoroPage> createState() => _PomodoroPageState();
+}
+
+class _PomodoroPageState extends State<PomodoroPage> {
+  Timer? _timer;
+  PomodoroMode _mode = PomodoroMode.focus;
+  int _remainingSeconds = PomodoroMode.focus.duration.inSeconds;
+  int _completedSessions = 0;
+  int _focusedMinutes = 0;
+  bool _isRunning = false;
+  final TextEditingController _taskController =
+      TextEditingController(text: '深度工作');
+
+  int get _totalSeconds => _mode.duration.inSeconds;
+
+  double get _progress =>
+      (_totalSeconds - _remainingSeconds) / _totalSeconds;
+
+  String get _timeLabel {
+    final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  String get _dateLabel {
+    final now = DateTime.now();
+    const weekdays = <String>['一', '二', '三', '四', '五', '六', '日'];
+    return '${now.month}月${now.day}日 · 星期${weekdays[now.weekday - 1]}';
   }
 
   @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+  void dispose() {
+    _timer?.cancel();
+    _taskController.dispose();
+    super.dispose();
+  }
+
+  void _toggleTimer() {
+    if (_isRunning) {
+      _pauseTimer();
+    } else {
+      _startTimer();
+    }
+  }
+
+  void _startTimer() {
+    setState(() => _isRunning = true);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_remainingSeconds <= 1) {
+        _timer?.cancel();
+        _finishSession();
+        return;
+      }
+      setState(() => _remainingSeconds--);
+    });
+  }
+
+  void _pauseTimer() {
+    _timer?.cancel();
+    setState(() => _isRunning = false);
+  }
+
+  void _resetTimer() {
+    _timer?.cancel();
+    setState(() {
+      _isRunning = false;
+      _remainingSeconds = _totalSeconds;
+    });
+  }
+
+  void _finishSession() {
+    final finishedMode = _mode;
+    setState(() {
+      _isRunning = false;
+      if (finishedMode == PomodoroMode.focus) {
+        _completedSessions++;
+        _focusedMinutes += finishedMode.duration.inMinutes;
+      }
+      _mode = finishedMode.next;
+      _remainingSeconds = _mode.duration.inSeconds;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          finishedMode == PomodoroMode.focus ? '专注完成，休息一下吧' : '休息结束，准备继续专注',
+        ),
+        behavior: SnackBarBehavior.floating,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+    );
+  }
+
+  void _selectMode(PomodoroMode mode) {
+    if (_isRunning || mode == _mode) return;
+    setState(() {
+      _mode = mode;
+      _remainingSeconds = mode.duration.inSeconds;
+    });
+  }
+
+  void _skipMode() {
+    _timer?.cancel();
+    setState(() {
+      _isRunning = false;
+      _mode = _mode.next;
+      _remainingSeconds = _mode.duration.inSeconds;
+    });
+  }
+
+  void _showStats() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('You have pushed the button this many times:'),
+            Text('今日专注', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              '保持稳定的节奏，比一次完成很多更重要。',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _StatValue(value: '$_completedSessions', label: '完成轮次'),
+                _StatValue(value: '${_focusedMinutes}m', label: '专注时长'),
+                _StatValue(value: '${_completedSessions * 25}', label: '累计分钟'),
+              ],
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Qfli Clock'),
+        actions: [
+          IconButton(
+            onPressed: _showStats,
+            tooltip: '查看今日统计',
+            icon: const Icon(Icons.insights_outlined),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '今天也要保持专注',
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _dateLabel,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<PomodoroMode>(
+                          segments: PomodoroMode.values
+                              .map(
+                                (mode) => ButtonSegment<PomodoroMode>(
+                                  value: mode,
+                                  label: Text(mode.label),
+                                ),
+                              )
+                              .toList(),
+                          selected: {_mode},
+                          onSelectionChanged: _isRunning
+                              ? null
+                              : (selection) => _selectMode(selection.first),
+                          showSelectedIcon: false,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Card(
+                        elevation: 0,
+                        color: colors.primaryContainer,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    _mode.label,
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      color: colors.onPrimaryContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    _mode.description,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.onPrimaryContainer
+                                          .withValues(alpha: .75),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  SizedBox.square(
+                                    dimension: 236,
+                                    child: CircularProgressIndicator(
+                                      value: _progress,
+                                      strokeWidth: 12,
+                                      strokeCap: StrokeCap.round,
+                                      backgroundColor: colors.onPrimaryContainer
+                                          .withValues(alpha: .12),
+                                      color: colors.primary,
+                                    ),
+                                  ),
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        _timeLabel,
+                                        style: theme.textTheme.displayLarge
+                                            ?.copyWith(
+                                              fontSize: 62,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0,
+                                              color: colors.onPrimaryContainer,
+                                            ),
+                                      ),
+                                      Text(
+                                        _isRunning ? '正在进行' : '准备开始',
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                              color: colors.onPrimaryContainer
+                                                  .withValues(alpha: .72),
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 24),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  FilledButton.icon(
+                                    onPressed: _toggleTimer,
+                                    icon: Icon(
+                                      _isRunning ? Icons.pause : Icons.play_arrow,
+                                    ),
+                                    label: Text(_isRunning ? '暂停' : '开始专注'),
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(148, 52),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  IconButton.filledTonal(
+                                    onPressed: _resetTimer,
+                                    tooltip: '重置计时',
+                                    icon: const Icon(Icons.refresh),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  IconButton.filledTonal(
+                                    onPressed: _skipMode,
+                                    tooltip: '跳过当前阶段',
+                                    icon: const Icon(Icons.skip_next),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        '当前任务',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _taskController,
+                        textInputAction: TextInputAction.done,
+                        decoration: const InputDecoration(
+                          hintText: '输入这轮要完成的事情',
+                          prefixIcon: Icon(Icons.check_circle_outline),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 18,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: colors.outlineVariant),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _StatValue(
+                                value: '$_completedSessions',
+                                label: '完成轮次',
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                              ),
+                            ),
+                            Expanded(
+                              child: _StatValue(
+                                value: '${_focusedMinutes}m',
+                                label: '专注时长',
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                              ),
+                            ),
+                            Expanded(
+                              child: _StatValue(
+                                value: '${_completedSessions * 25}',
+                                label: '累计分钟',
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Icon(Icons.tips_and_updates_outlined,
+                              size: 18, color: colors.onSurfaceVariant),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '完成 4 个专注阶段后，给自己安排一次长休息。',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _StatValue extends StatelessWidget {
+  const _StatValue({
+    required this.value,
+    required this.label,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
+  });
+
+  final String value;
+  final String label;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: crossAxisAlignment,
+      children: [
+        Text(
+          value,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
