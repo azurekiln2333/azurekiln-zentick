@@ -37,4 +37,15 @@ void main() {
     expect(find.text('今日专注'), findsOneWidget);
     expect(find.text('完成轮次'), findsNWidgets(2));
   });
+
+  testWidgets('opens timer settings', (WidgetTester tester) async {
+    await tester.pumpWidget(const QfliClockApp());
+
+    await tester.tap(find.byTooltip('计时设置'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('计时设置'), findsOneWidget);
+    expect(find.text('保存设置'), findsOneWidget);
+    expect(find.text('25 分钟'), findsOneWidget);
+  });
 }
