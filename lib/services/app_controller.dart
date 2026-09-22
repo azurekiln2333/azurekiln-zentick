@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_data_codec.dart';
@@ -272,6 +273,12 @@ class AppController extends ChangeNotifier {
   void _completePhase() {
     final completedMode = _mode;
     _isRunning = false;
+    if (_settings.soundEnabled) {
+      unawaited(SystemSound.play(SystemSoundType.alert));
+    }
+    if (_settings.vibrationEnabled) {
+      unawaited(HapticFeedback.mediumImpact());
+    }
     if (completedMode == TimerMode.focus) {
       final now = DateTime.now();
       _sessions = [
