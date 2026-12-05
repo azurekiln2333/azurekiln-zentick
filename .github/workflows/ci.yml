@@ -1,0 +1,142 @@
+name: Cloud CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: 'true'
+  APP_VERSION: 1.0.0
+  FLUTTER_VERSION: 3.50.0
+  FLUTTER_COMMIT: ab2912035e160d9cad6306df307576da6128ebdb
+  FLUTTER_OHOS_VERSION: 3.41.10-ohos-1.0.1
+  FLUTTER_OHOS_COMMIT: adaf911c35c9136a7d18fc424d714c9ec7724e60
+  OHOS_TOOLS_VERSION: 26.0.0.821
+  OHOS_NODE_VERSION: 24.14.1
+
+jobs:
+  verify:
+    name: Analyze and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Require a GitHub-hosted runner
+        run: test "$GITHUB_ACTIONS" = true && test "$RUNNER_ENVIRONMENT" = github-hosted
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter
+        run: bash tool/ci/setup_flutter.sh
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze source
+        run: flutter analyze --fatal-infos
+      - name: Run existing tests
+        run: flutter test --reporter expanded
+
+  upstream:
+    name: Build ${{ matrix.platform }}
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-24.04
+          - platform: web
+            runner: ubuntu-24.04
+          - platform: linux
+            runner: ubuntu-24.04
+          - platform: windows
+            runner: windows-2022
+          - platform: macos
+            runner: macos-15
+          - platform: ios
+            runner: macos-15
+    steps:
+      - name: Require a GitHub-hosted runner
+        run: test "$GITHUB_ACTIONS" = true && test "$RUNNER_ENVIRONMENT" = github-hosted
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up pinned Flutter
+        run: bash tool/ci/setup_flutter.sh
+      - name: Set up Android bootstrap
+        if: matrix.platform == 'android'
+        run: bash tool/ci/setup_android.sh
+      - name: Build platform
+        env:
+          BUILD_PLATFORM: ${{ matrix.platform }}
+        run: bash tool/ci/build_upstream.sh "$BUILD_PLATFORM"
+      - name: Stage packages and provenance
+        env:
+          BUILD_PLATFORM: ${{ matrix.platform }}
+        run: python tool/ci/stage_artifacts.py --platform "$BUILD_PLATFORM"
+      - name: Upload platform packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zentick-${{ env.APP_VERSION }}-${{ matrix.platform }}
+          path: artifacts/${{ matrix.platform }}/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  ohos:
+    name: Build OHOS arm64
+    needs: verify
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Require a GitHub-hosted runner
+        run: test "$GITHUB_ACTIONS" = true && test "$RUNNER_ENVIRONMENT" = github-hosted
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.OHOS_NODE_VERSION }}
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Set up pinned OHOS toolchain
+        run: bash tool/ci/setup_ohos.sh
+      - name: Build unsigned HAP and APP
+        run: bash tool/ci/build_ohos.sh
+      - name: Stage package provenance
+        run: python3 tool/ci/stage_artifacts.py --platform ohos
+      - name: Upload unsigned OHOS packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zentick-${{ env.APP_VERSION }}-ohos-arm64
+          path: artifacts/ohos/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
