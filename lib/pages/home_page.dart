@@ -23,7 +23,7 @@ class HomePage extends StatelessWidget {
         final colors = theme.colorScheme;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Qfli Clock'),
+            title: const Text('ZenTick'),
             actions: [
               IconButton(
                 onPressed: () => _showFocusGuide(context),

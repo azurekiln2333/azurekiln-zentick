@@ -1,13 +1,13 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_data_codec.dart';
 import '../models/app_models.dart';
+import 'config_file_transport.dart';
+import 'local_json_store.dart';
 
 class ImportResult {
   const ImportResult({
@@ -22,11 +22,12 @@ class ImportResult {
 }
 
 class AppController extends ChangeNotifier {
-  AppController._(this._preferences);
+  AppController._(this._store, this._configFileTransport);
 
-  static const _storageKey = 'qfliclock.snapshot.v1';
+  static const _legacyStorageKey = 'qfliclock.snapshot.v1';
 
-  final SharedPreferences _preferences;
+  final LocalJsonStore? _store;
+  final ConfigFileTransport _configFileTransport;
   Timer? _timer;
   TimerMode _mode = TimerMode.focus;
   TimerSettings _settings = TimerSettings.defaults;
@@ -37,9 +38,27 @@ class AppController extends ChangeNotifier {
   int _focusSessionsInCycle = 0;
   bool _isRunning = false;
 
-  static Future<AppController> load() async {
-    final controller = AppController._(await SharedPreferences.getInstance());
-    controller._restore(controller._preferences.getString(_storageKey));
+  static Future<AppController> load({
+    ConfigFileTransport? configFileTransport,
+  }) async {
+    final store = await LocalJsonStore.open();
+    var source = await store?.read();
+
+    // Migrate snapshots written by the previous SharedPreferences backend.
+    if (source == null) {
+      try {
+        final legacyPreferences = await SharedPreferences.getInstance();
+        source = legacyPreferences.getString(_legacyStorageKey);
+        if (source != null) await store?.write(source);
+      } on MissingPluginException {
+        // Some Flutter platforms do not provide the legacy plugin.
+      }
+    }
+    final controller = AppController._(
+      store,
+      configFileTransport ?? ConfigFileTransport(),
+    );
+    controller._restore(source);
     return controller;
   }
 
@@ -77,11 +96,12 @@ class AppController extends ChangeNotifier {
 
   int get currentStreak {
     if (_sessions.isEmpty) return 0;
-    final days = _sessions
-        .map((session) => _dateKey(session.completedAt))
-        .toSet()
-        .toList()
-      ..sort((a, b) => b.compareTo(a));
+    final days =
+        _sessions
+            .map((session) => _dateKey(session.completedAt))
+            .toSet()
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
     var streak = 0;
     var cursor = DateTime.now();
     for (final day in days) {
@@ -177,7 +197,9 @@ class AppController extends ChangeNotifier {
     final index = _tasks.indexWhere((task) => task.id == taskId);
     if (index < 0) return;
     final task = _tasks[index];
-    _tasks[index] = task.copyWith(completed: task.isCompleted ? 0 : task.estimate);
+    _tasks[index] = task.copyWith(
+      completed: task.isCompleted ? 0 : task.estimate,
+    );
     _saveAndNotify();
   }
 
@@ -188,29 +210,14 @@ class AppController extends ChangeNotifier {
   }
 
   Future<String?> exportConfig() async {
-    final bytes = Uint8List.fromList(
-      utf8.encode(AppDataCodec.encode(_snapshot)),
-    );
-    return FilePicker.saveFile(
-      dialogTitle: '导出 Qfli Clock 配置',
-      fileName: 'qfliclock-config.json',
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-      bytes: bytes,
-    );
+    final source = AppDataCodec.encode(_snapshot);
+    return _configFileTransport.exportConfig(source);
   }
 
   Future<ImportResult?> importConfig({bool merge = false}) async {
-    final result = await FilePicker.pickFiles(
-      dialogTitle: '导入 Qfli Clock 配置',
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-      withData: true,
-    );
-    if (result == null) return null;
-    final bytes = result.files.single.bytes;
-    if (bytes == null) throw const FormatException('无法读取配置文件内容');
-    final imported = AppDataCodec.decode(utf8.decode(bytes));
+    final source = await _configFileTransport.importConfig();
+    if (source == null) return null;
+    final imported = AppDataCodec.decode(source);
     if (merge) {
       final taskIds = _tasks.map((task) => task.id).toSet();
       _tasks = [
@@ -308,12 +315,11 @@ class AppController extends ChangeNotifier {
   }
 
   TimerMode _nextModeAfter(TimerMode mode) => switch (mode) {
-        TimerMode.focus => TimerMode.shortBreak,
-        TimerMode.shortBreak => _focusSessionsInCycle >= 4
-            ? TimerMode.longBreak
-            : TimerMode.focus,
-        TimerMode.longBreak => TimerMode.focus,
-      };
+    TimerMode.focus => TimerMode.shortBreak,
+    TimerMode.shortBreak =>
+      _focusSessionsInCycle >= 4 ? TimerMode.longBreak : TimerMode.focus,
+    TimerMode.longBreak => TimerMode.focus,
+  };
 
   FocusTask? _findTask(String? id) {
     if (id == null) return null;
@@ -324,10 +330,11 @@ class AppController extends ChangeNotifier {
   }
 
   AppSnapshot get _snapshot => AppSnapshot(
-        settings: _settings,
-        tasks: _tasks,
-        sessions: _sessions,
-      );
+    settings: _settings,
+    tasks: _tasks,
+    sessions: _sessions,
+    updatedAt: DateTime.now(),
+  );
 
   void _restore(String? source) {
     if (source == null || source.isEmpty) return;
@@ -348,8 +355,9 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() =>
-      _preferences.setString(_storageKey, AppDataCodec.encode(_snapshot));
+  Future<void> _persist() async {
+    await _store?.write(AppDataCodec.encode(_snapshot));
+  }
 
   static bool _sameDay(DateTime first, DateTime second) =>
       first.year == second.year &&

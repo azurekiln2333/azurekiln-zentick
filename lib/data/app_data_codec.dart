@@ -24,10 +24,12 @@ class AppDataCodec {
     if (taskData is! List || sessionData is! List) {
       throw const FormatException('配置文件缺少任务或专注记录');
     }
+    final updatedAt = DateTime.tryParse(map['updatedAt']?.toString() ?? '');
     return AppSnapshot(
       settings: TimerSettings.fromJson(map['settings']),
       tasks: taskData.map(FocusTask.fromJson).toList(growable: true),
       sessions: sessionData.map(FocusSession.fromJson).toList(growable: true),
+      updatedAt: updatedAt,
     );
   }
 }

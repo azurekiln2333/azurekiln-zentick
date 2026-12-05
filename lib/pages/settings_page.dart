@@ -153,7 +153,7 @@ class SettingsPage extends StatelessWidget {
                   color: colors.surfaceContainerLow,
                   child: ListTile(
                     leading: const Icon(Icons.info_outline),
-                    title: const Text('关于 Qfli Clock'),
+                    title: const Text('关于 ZenTick'),
                     subtitle: const Text('版本 1.0.0 · 本地优先的专注工具'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _showAbout(context),
@@ -173,7 +173,7 @@ class SettingsPage extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(path == null ? '已取消导出' : '配置已导出'),
+          content: Text(path == null ? '已取消导出' : '配置已导出：$path'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -247,7 +247,7 @@ class SettingsPage extends StatelessWidget {
   void _showAbout(BuildContext context) {
     showAboutDialog(
       context: context,
-      applicationName: 'Qfli Clock',
+      applicationName: 'ZenTick',
       applicationVersion: '1.0.0',
       applicationIcon: const Icon(Icons.timer_outlined, size: 36),
       children: const [

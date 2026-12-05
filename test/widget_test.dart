@@ -18,7 +18,7 @@ void main() {
   ) async {
     final controller = await _createController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(QfliClockApp(controller: controller));
+    await tester.pumpWidget(ZenTickApp(controller: controller));
 
     expect(find.text('今天也要保持专注'), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
@@ -43,7 +43,7 @@ void main() {
   ) async {
     final controller = await _createController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(QfliClockApp(controller: controller));
+    await tester.pumpWidget(ZenTickApp(controller: controller));
 
     await tester.enterText(find.byType(TextField), '整理项目文档');
     await tester.ensureVisible(find.byTooltip('添加任务'));
@@ -59,7 +59,7 @@ void main() {
   ) async {
     final controller = await _createController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(QfliClockApp(controller: controller));
+    await tester.pumpWidget(ZenTickApp(controller: controller));
 
     await tester.tap(find.text('我的'));
     await tester.pumpAndSettle();
@@ -74,9 +74,9 @@ void main() {
     expect(find.text('导出配置'), findsOneWidget);
     expect(find.text('导入配置'), findsOneWidget);
 
-    await tester.tap(find.text('关于 Qfli Clock'));
+    await tester.tap(find.text('关于 ZenTick'));
     await tester.pumpAndSettle();
-    expect(find.text('Qfli Clock'), findsWidgets);
+    expect(find.text('ZenTick'), findsWidgets);
     expect(find.text('1.0.0'), findsWidgets);
   });
 

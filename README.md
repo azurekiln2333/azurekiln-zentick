@@ -1,4 +1,4 @@
-# qfliclock
+# ZenTick
 
 A new Flutter project.
 

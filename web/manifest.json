@@ -1,6 +1,6 @@
 {
-    "name": "qfliclock",
-    "short_name": "qfliclock",
+    "name": "ZenTick",
+    "short_name": "ZenTick",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

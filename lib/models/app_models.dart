@@ -2,28 +2,28 @@ enum TimerMode { focus, shortBreak, longBreak }
 
 extension TimerModeDetails on TimerMode {
   String get label => switch (this) {
-        TimerMode.focus => '专注',
-        TimerMode.shortBreak => '短休息',
-        TimerMode.longBreak => '长休息',
-      };
+    TimerMode.focus => '专注',
+    TimerMode.shortBreak => '短休息',
+    TimerMode.longBreak => '长休息',
+  };
 
   String get description => switch (this) {
-        TimerMode.focus => '把注意力交给当下',
-        TimerMode.shortBreak => '离开屏幕，放松一下',
-        TimerMode.longBreak => '完成一轮，充分休息',
-      };
+    TimerMode.focus => '把注意力交给当下',
+    TimerMode.shortBreak => '离开屏幕，放松一下',
+    TimerMode.longBreak => '完成一轮，充分休息',
+  };
 
   int get defaultMinutes => switch (this) {
-        TimerMode.focus => 25,
-        TimerMode.shortBreak => 5,
-        TimerMode.longBreak => 15,
-      };
+    TimerMode.focus => 25,
+    TimerMode.shortBreak => 5,
+    TimerMode.longBreak => 15,
+  };
 
   TimerMode get next => switch (this) {
-        TimerMode.focus => TimerMode.shortBreak,
-        TimerMode.shortBreak => TimerMode.focus,
-        TimerMode.longBreak => TimerMode.focus,
-      };
+    TimerMode.focus => TimerMode.shortBreak,
+    TimerMode.shortBreak => TimerMode.focus,
+    TimerMode.longBreak => TimerMode.focus,
+  };
 }
 
 class TimerSettings {
@@ -72,21 +72,21 @@ class TimerSettings {
   }
 
   int minutesFor(TimerMode mode) => switch (mode) {
-        TimerMode.focus => focusMinutes,
-        TimerMode.shortBreak => shortBreakMinutes,
-        TimerMode.longBreak => longBreakMinutes,
-      };
+    TimerMode.focus => focusMinutes,
+    TimerMode.shortBreak => shortBreakMinutes,
+    TimerMode.longBreak => longBreakMinutes,
+  };
 
   Map<String, dynamic> toJson() => {
-        'focusMinutes': focusMinutes,
-        'shortBreakMinutes': shortBreakMinutes,
-        'longBreakMinutes': longBreakMinutes,
-        'dailyGoal': dailyGoal,
-        'autoStartNextPhase': autoStartNextPhase,
-        'soundEnabled': soundEnabled,
-        'vibrationEnabled': vibrationEnabled,
-        'darkMode': darkMode,
-      };
+    'focusMinutes': focusMinutes,
+    'shortBreakMinutes': shortBreakMinutes,
+    'longBreakMinutes': longBreakMinutes,
+    'dailyGoal': dailyGoal,
+    'autoStartNextPhase': autoStartNextPhase,
+    'soundEnabled': soundEnabled,
+    'vibrationEnabled': vibrationEnabled,
+    'darkMode': darkMode,
+  };
 
   factory TimerSettings.fromJson(Object? raw) {
     final map = raw is Map ? Map<String, dynamic>.from(raw) : const {};
@@ -96,7 +96,8 @@ class TimerSettings {
       return value.toInt().clamp(min, max);
     }
 
-    bool flag(String key, bool fallback) => map[key] is bool ? map[key] as bool : fallback;
+    bool flag(String key, bool fallback) =>
+        map[key] is bool ? map[key] as bool : fallback;
 
     return TimerSettings(
       focusMinutes: number('focusMinutes', 25, 1, 120),
@@ -128,11 +129,7 @@ class FocusTask {
 
   bool get isCompleted => completed >= estimate;
 
-  FocusTask copyWith({
-    String? title,
-    int? estimate,
-    int? completed,
-  }) {
+  FocusTask copyWith({String? title, int? estimate, int? completed}) {
     return FocusTask(
       id: id,
       title: title ?? this.title,
@@ -143,20 +140,24 @@ class FocusTask {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'estimate': estimate,
-        'completed': completed,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'title': title,
+    'estimate': estimate,
+    'completed': completed,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory FocusTask.fromJson(Object? raw) {
     final map = raw is Map ? Map<String, dynamic>.from(raw) : const {};
     final id = map['id']?.toString() ?? '';
     final title = map['title']?.toString().trim() ?? '';
     final createdAt = DateTime.tryParse(map['createdAt']?.toString() ?? '');
-    final estimate = map['estimate'] is num ? (map['estimate'] as num).toInt() : 1;
-    final completed = map['completed'] is num ? (map['completed'] as num).toInt() : 0;
+    final estimate = map['estimate'] is num
+        ? (map['estimate'] as num).toInt()
+        : 1;
+    final completed = map['completed'] is num
+        ? (map['completed'] as num).toInt()
+        : 0;
     if (id.isEmpty || title.isEmpty || createdAt == null) {
       throw const FormatException('任务记录缺少必要字段');
     }
@@ -186,12 +187,12 @@ class FocusSession {
   final String? taskId;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'mode': mode.name,
-        'minutes': minutes,
-        'completedAt': completedAt.toIso8601String(),
-        'taskId': taskId,
-      };
+    'id': id,
+    'mode': mode.name,
+    'minutes': minutes,
+    'completedAt': completedAt.toIso8601String(),
+    'taskId': taskId,
+  };
 
   factory FocusSession.fromJson(Object? raw) {
     final map = raw is Map ? Map<String, dynamic>.from(raw) : const {};
@@ -221,16 +222,19 @@ class AppSnapshot {
     required this.settings,
     required this.tasks,
     required this.sessions,
+    this.updatedAt,
   });
 
   final TimerSettings settings;
   final List<FocusTask> tasks;
   final List<FocusSession> sessions;
+  final DateTime? updatedAt;
 
   Map<String, dynamic> toJson() => {
-        'schemaVersion': 1,
-        'settings': settings.toJson(),
-        'tasks': tasks.map((task) => task.toJson()).toList(),
-        'sessions': sessions.map((session) => session.toJson()).toList(),
-      };
+    'schemaVersion': 1,
+    'updatedAt': updatedAt?.toIso8601String(),
+    'settings': settings.toJson(),
+    'tasks': tasks.map((task) => task.toJson()).toList(),
+    'sessions': sessions.map((session) => session.toJson()).toList(),
+  };
 }

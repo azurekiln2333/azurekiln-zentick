@@ -6,11 +6,11 @@ import 'services/app_controller.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final controller = await AppController.load();
-  runApp(QfliClockApp(controller: controller));
+  runApp(ZenTickApp(controller: controller));
 }
 
-class QfliClockApp extends StatelessWidget {
-  const QfliClockApp({required this.controller, super.key});
+class ZenTickApp extends StatelessWidget {
+  const ZenTickApp({required this.controller, super.key});
 
   final AppController controller;
 
@@ -26,7 +26,7 @@ class QfliClockApp extends StatelessWidget {
               : Brightness.light,
         );
         return MaterialApp(
-          title: 'Qfli Clock',
+          title: 'ZenTick',
           debugShowCheckedModeBanner: false,
           themeMode: controller.settings.darkMode
               ? ThemeMode.dark
