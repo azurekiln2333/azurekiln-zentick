@@ -31,8 +31,11 @@ No path filter may prevent validation of a final evidence commit.
   `FLUTTER_OHOS_VERSION`, `FLUTTER_OHOS_COMMIT`, `OHOS_TOOLS_VERSION` and
   `OHOS_NODE_VERSION`. `APP_VERSION` equals the existing pubspec version before
   its build-number suffix. Setup exports paths through GITHUB_ENV/GITHUB_PATH.
-- Upstream uses Flutter 3.50.0; OHOS uses 3.41.10-ohos-1.0.1 with API 26 tools
+- Upstream uses Flutter 3.41.9 (Dart 3.11.5); OHOS uses 3.41.10-ohos-1.0.1 with API 26 tools
   and Node 24.14.1. Exact revisions/hashes live in workflow and ohos-tools.json.
+  The upstream 3.41.10 tag does not exist. Keep the upstream 3.41 line for this
+  migration: a 3.50 trial introduced a ListTile assertion in an existing test;
+  a framework/UI upgrade is outside the source-preservation scope.
 - Android bootstrap provisions the ignored Gradle 8.14 wrappers from a pinned
   commit, verifies Git blob IDs, and writes runner SDK paths to local.properties.
 - `ci.yml` analyzes source and runs existing tests before platform builds.
