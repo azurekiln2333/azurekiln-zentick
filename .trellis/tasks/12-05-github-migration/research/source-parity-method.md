@@ -1,9 +1,12 @@
 # Source preservation and final parity method
 
 The preservation inventory passes at commit
-`e09a574e73bcb2819a4e44317e58a6cf21ac9212`. Final old/new/GitHub parity remains
-pending until the coordinator selects the last evidence revision and completes
-the steps below. This document grants no permission to delete the old directory.
+`e09a574e73bcb2819a4e44317e58a6cf21ac9212`. Old/new/GitHub parity passed at
+`33b78f96e7c1ecedaeecf8cf74b6b56a0c6b70e6`: tree
+`c2d7491c727e57c4385f481ce5dd58444c591943`, all 927 tracked files,
+clean indexes/workfiles, original 14 ancestors and independent Git stores.
+After the last evidence commit, repeat the same gate at that revision.
+This document grants no permission to delete the old directory.
 
 ## Immutable source evidence
 

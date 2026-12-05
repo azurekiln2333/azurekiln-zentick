@@ -10,10 +10,13 @@ The original uncommitted OHOS signing configuration was copied before
 sanitization, with matching SHA256, to the migration Temp private-local-config
 directory. It was never staged. No key/certificate files were copied.
 
-Fifteen ignored local-setting/runtime files were additionally copied into
+Twenty-seven ignored local-setting/runtime files were additionally copied into
 `private-local-config/old-workspace-local-state` and hash-matched on December 5:
 IDE metadata, the two Trellis runtime session pointers, Android/OHOS local
-properties, ignored OHOS package/lock files and the two IDE module files.
+properties, ignored OHOS package/lock files and the two IDE module files,
+plus all twelve files under `ohos/.idea/` discovered in the final closeout
+inspection. The latter include local workspace/module metadata and the IDE's
+clang-format configuration; their contents were not published.
 These are archival local state, not portable build inputs. The private parent
 directory has inheritance disabled and permits only the current Windows user
 and SYSTEM. No values or private content are included in this public report.
@@ -39,6 +42,14 @@ No ignored handwritten Dart/test/web source or durable agent integration/task
 file was found in the targeted source-root audit. The audit intentionally
 does not enumerate every byte in generated caches with long Windows paths.
 
-Old-directory deletion readiness still requires final three-way source parity,
-successful main CI, independent new Git storage and agent ownership handoff.
-This record does not itself authorize deletion.
+The private archive contains 28 files including the original signing profile;
+each copied local-state file was hash-compared with its source. Keep this
+archive independently of the old checkout. Generated caches need not be copied
+to the destination: hosted CI supplies its own build inputs.
+
+Three-way parity passed at main `33b78f96e7c1ecedaeecf8cf74b6b56a0c6b70e6`,
+and its cloud run 47521262787 succeeded. Old and new Git stores are independent.
+Deletion readiness additionally requires the final evidence revision to pass
+CI/parity, new coordinator ownership, and closure of old-workspace processes.
+The old directory was not deleted. Signing acceptance remains an independent
+owner-credential requirement and does not require retaining generated caches.

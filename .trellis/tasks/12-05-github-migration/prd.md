@@ -4,7 +4,7 @@
 
 Preserve complete source and Trellis records, configure cloud CI and shared signing, verify three-way parity, and hand off Herdr agents.
 
-## Confirmed background
+## Initial background (before migration)
 
 - Source: `D:/MyOtherNewProj/qfliclock`; initial HEAD `04476485b06aafa1afeca589d8a9ed382f90ce2f`, branch master, 14 commits, 879 tracked files, no remote, 41 pre-existing dirty entries.
 - Destination: `E:/MyNewProjects/AppProjects/azurekiln-zentick`, currently empty. GitHub `azurekiln2333/azurekiln-zentick` is public and empty.
@@ -27,12 +27,17 @@ Preserve complete source and Trellis records, configure cloud CI and shared sign
 
 ## Acceptance Criteria
 
-- [ ] AC1 (R1/R3): All required existing source and durable progress, including .developer, Trellis 0.6.17 and Claude/Codex/Pi files, are committed without secrets/artifacts.
-- [ ] AC2 (R2/R4): Every applicable PR check and workflow at final main succeeds; record exact SHA and run IDs. No forbidden local execution occurred.
+- [x] AC1 (R1/R3): All required existing source and durable progress, including .developer, Trellis 0.6.17 and Claude/Codex/Pi files, are committed without secrets/artifacts.
+- [x] AC2 (R2/R4): Implementation PR and main passed all eight jobs (47516579886 / 47521262787). The final documentation revision also requires fresh exact-SHA cloud acceptance before handoff release. No forbidden local execution occurred.
 - [ ] AC3 (R5): Artifact manifest and reviewed central product registration agree. Shared Android signer and OHOS certificate/profile verification succeed after owner credential provisioning; missing credentials remain an explicit open requirement.
-- [ ] AC4 (R6): Old HEAD = new HEAD = GitHub main; both local trees and normalized tracked content agree, both workspaces are clean, all original commits remain reachable, and required ignored data is preserved.
+- [x] AC4 (R6): Old HEAD = new HEAD = GitHub main at 33b78f96; both local trees and all 927 normalized tracked files agree, both workspaces are clean, all original commits remain reachable, and required ignored data is preserved. Repeat this gate after the final evidence commit.
 - [ ] AC5 (R7/R8): New Codex acknowledges ownership, models/watchdogs are verified, residual worktrees are listed and deletion readiness is supported by evidence.
-- [ ] AC6 (R4): Both clones and GitHub retain only main, no PR remains, and final evidence is synchronized to all three locations.
+- [x] AC6 (R4): Both clones and GitHub retain only main and no PR remains. Final evidence synchronization is required again at the final documentation revision before handoff release.
+
+Validated snapshot evidence and remaining handoff steps are in
+`research/migration-handoff.md`. AC3 remains open for owner credentials and
+production fingerprint/profile verification; the task is not archived as if
+that requirement had passed.
 
 ## Scope boundary and decision for final review
 

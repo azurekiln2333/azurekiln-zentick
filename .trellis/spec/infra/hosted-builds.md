@@ -54,6 +54,8 @@ No path filter may prevent validation of a final evidence commit.
   `ZenTick-*-ohos-arm64.app`. Both formats are mandatory.
 - OHOS helper produces a genuine APP, verifies bundle and arm64 payload,
   and requires its inner HAP bytes to equal the standalone HAP.
+  The packing tool requires the metadata basename `pack.info`; place it in a
+  dedicated runner temporary directory rather than adding a product prefix.
 - Central acquisition accepts completed-success NON-PR runs at the resolved
   main SHA, attempt 1. A PR artifact or an older SHA is insufficient.
 - Production signing happens in private qflistudio-release after owner secret
