@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/frontend/file-transport.md", "reason": "Preserve existing import/export behavior during migration"}
+{"file": ".trellis/tasks/12-05-github-migration/research/signing-ci.md", "reason": "Hosted platform CI and private signing contract"}
+{"file": ".trellis/tasks/12-05-github-migration/research/source-preservation.md", "reason": "Required source and artifact exclusions"}
+{"file": ".trellis/tasks/12-05-github-migration/research/pi-audit-summary.md", "reason": "Hosted bootstrap requirements and four-Pi audit reconciliation"}
