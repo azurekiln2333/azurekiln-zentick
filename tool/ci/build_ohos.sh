@@ -43,7 +43,9 @@ output="$task_root/artifacts/ohos"
 mkdir -p "$output"
 hap="$output/ZenTick-$APP_VERSION-ohos-arm64.hap"
 app="$output/ZenTick-$APP_VERSION-ohos-arm64.app"
-pack_info="$RUNNER_TEMP/zentick-ohos-pack.info"
+# The APP packer requires the literal basename pack.info.
+pack_info="$RUNNER_TEMP/zentick-ohos-packing/pack.info"
+mkdir -p "$(dirname "$pack_info")"
 python3 - "$hap" "$pack_info" <<'PY'
 import hashlib
 import json
