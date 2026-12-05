@@ -1,0 +1,4 @@
+{"file": ".trellis/tasks/12-05-github-migration/research/source-preservation.md", "reason": "Audit preserved source and publication hazards"}
+{"file": ".trellis/tasks/12-05-github-migration/research/empty-remote-import-sequence.md", "reason": "Check history ancestry and three-way parity"}
+{"file": ".trellis/tasks/12-05-github-migration/research/signing-ci.md", "reason": "Check hosted CI and certificate acceptance"}
+{"file": ".trellis/tasks/12-05-github-migration/research/topology-deletion-safety.md", "reason": "Three-way hashes, independent clone and disposal gates"}

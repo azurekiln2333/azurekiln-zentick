@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "branch": "main",
+  "android": {
+    "workflow": "ci.yml",
+    "artifact": "zentick-*-android",
+    "files": ["ZenTick-*-android.apk"],
+    "applicationId": "com.example.qfliclock"
+  },
+  "ohos": {
+    "workflow": "ci.yml",
+    "artifact": "zentick-*-ohos-arm64",
+    "hap": ["ZenTick-*-ohos-arm64.hap"],
+    "app": ["ZenTick-*-ohos-arm64.app"],
+    "bundleName": "com.azurekiln.zentick"
+  }
+}
