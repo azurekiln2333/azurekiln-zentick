@@ -23,6 +23,7 @@ These guides help you **ask the right questions before coding**.
 |-------|---------|-------------|
 | [Code Reuse Thinking Guide](./code-reuse-thinking-guide.md) | Identify patterns and reduce duplication | When you notice repeated patterns |
 | [Cross-Layer Thinking Guide](./cross-layer-thinking-guide.md) | Think through data flow across layers | Features spanning multiple layers |
+| [Cloud Migration and Signing Boundary](./cloud-migration.md) | Hosted-only verification, what may be committed, signing ownership | Before touching workflows, ignore rules, build configs or anything key-shaped |
 
 ---
 
@@ -95,3 +96,25 @@ Found a new "didn't think of that" moment? Add it to the relevant guide.
 ---
 
 **Core Principle**: 30 minutes of thinking saves 3 hours of debugging.
+
+---
+
+## Hosted-Only Development Rules
+
+The user requires every build, test, analyzer, dependency install and package
+step to run on GitHub-hosted runners. The durable rules live in the repository
+root [`AGENTS.md`](../../../AGENTS.md); the operational details (workflow
+names, artifact layout, signing boundaries) live in
+[`docs/development.md`](../../../docs/development.md).
+
+Before planning any verification, check this list:
+
+- [ ] Am I about to run `flutter`, `dart`, `gradle`, `cmake`, `hvigor`,
+      `xcodebuild`, `pub get`, `npm`/`ohpm install`, or an emulator?
+      → Stop. Push a branch and let CI run it.
+- [ ] Am I about to download an artifact, SDK, installer or cache into the
+      checkout? → Stop. Artifacts stay on GitHub.
+- [ ] Did a previous run report green? → An older green run never covers a
+      newer commit. Requote the SHA and run ID together.
+- [ ] Does my change need signing material? → Never in this repository;
+      formal signing happens in the private `qflistudio-release` repository.

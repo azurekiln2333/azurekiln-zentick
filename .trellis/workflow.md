@@ -22,7 +22,7 @@ On first use, initialize your identity:
 python ./.trellis/scripts/init_developer.py <your-name>
 ```
 
-Creates `.trellis/.developer` (gitignored) + `.trellis/workspace/<your-name>/`.
+Creates `.trellis/.developer` (tracked in this repository by explicit user request) + `.trellis/workspace/<your-name>/`.
 
 ### Spec System
 

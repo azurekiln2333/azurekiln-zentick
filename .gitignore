@@ -43,3 +43,50 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Gradle caches and IDE scratch output
+android/.gradle/
+android/.kotlin/
+*.hprof
+
+# HarmonyOS / hvigor output and dependency trees
+# The generated Flutter asset bundle in rawfile/ is produced by hosted builds.
+ohos/build/
+ohos/entry/build/
+ohos/oh_modules/
+ohos/entry/oh_modules/
+ohos/node_modules/
+
+# Generated plugin registrants and lock files from local SDK runs
+ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets
+ohos/package.json
+ohos/package-lock.json
+ohos/oh-package-lock.json5
+ohos/entry/oh-package-lock.json5
+ohos/entry/src/main/resources/rawfile/flutter_assets/
+
+# Local machine SDK/toolchain pointers
+*.local.properties
+android/local.properties
+ohos/local.properties
+
+# IDE system state
+.idea/
+ohos/.idea/
+
+# Local AI/runtime state
+.trellis/.runtime/
+
+# Secrets and private signing material
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.p7b
+*.pem
+*.key
+*.cer
+*.p7s

@@ -1,5 +1,6 @@
-# Developer identity (local only)
-.developer
+# Developer identity is tracked on explicit user request (2026-12-05) so
+# journals, task ownership and spec authorship survive a fresh clone.
+# Everything else in this file remains machine-local.
 
 # Current task pointer (each dev works on different task)
 .current-task
