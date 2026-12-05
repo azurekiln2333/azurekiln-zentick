@@ -7,6 +7,8 @@
 The durable agent rules live in the repository root [`AGENTS.md`](../../../AGENTS.md).
 Operational commands and current status live in [`docs/development.md`](../../../docs/development.md).
 This file only records the boundaries a code reviewer must defend.
+Executable CI and artifact contracts live in
+[`infra/hosted-builds.md`](../infra/hosted-builds.md).
 
 ---
 

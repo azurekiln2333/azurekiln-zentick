@@ -107,6 +107,43 @@ The existing picker task still records `status: in_progress` (`.trellis/tasks/09
 
 Related contract: `.trellis/spec/frontend/file-transport.md` describes native picker, cancellation and error behavior. The migration must preserve those existing import/export functions and their tests. No product repairs were performed during this research.
 
+## Sanitization evidence: `ohos/build-profile.json5`
+
+Applied during migration execution on 2026-12-05. This appendix supersedes the working-tree condition described under "Publication blocker: signing material"; that finding remains accurate as the pre-sanitization record and the historical-commit conclusion is unchanged.
+
+Private preservation:
+
+- The original signing-bearing configuration was copied before editing to `E:/MyNewProjects/Temp/azurekiln-zentick-migration-20261205/private-local-config/ohos-build-profile.original.20261205.json5` (2042 bytes).
+- Access to that copy is restricted to the local owner account and `NT AUTHORITY\SYSTEM`; no group/other principals were granted access.
+- No keystore, certificate or `.p12`/`.cer`/`.p7b` key material was copied; only the configuration text that references external paths was preserved. The actual key files remain outside the repository and outside this backup.
+- No secret value, key, alias or raw diff of the secret-bearing lines was written to the repository, this record, or any tool output.
+
+Field-name and count verification (values never reproduced):
+
+| Field | Original backup | Sanitized working tree |
+| --- | ---: | ---: |
+| `signingConfigs` | 1 | 0 |
+| `signingConfig` (product binding) | 1 | 0 |
+| `storePassword` | 2 | 0 |
+| `keyPassword` | 2 | 0 |
+| `certpath` | 2 | 0 |
+| `storeFile` | 2 | 0 |
+| `keyAlias` | 2 | 0 |
+| `profile` (signing profile reference) | 2 | 0 |
+| `certificate` | 0 | 0 |
+
+The two configuration entries in the backup were both populated: each of `storePassword`, `keyPassword`, `certpath`, `storeFile` and `profile` had a nonempty value. Those five fields are now entirely absent from the working tree.
+
+Preserved non-signing content, confirmed by parsing the sanitized file as JSON and by comparison with the backup:
+
+- `app.products[0]`: `name` = `default`, `compatibleSdkVersion` = `5.1.0(18)` (API 18), `runtimeOS` = `HarmonyOS`, `targetSdkVersion` = `26.0.0`.
+- `app.buildModeSet`: `debug`, `profile`, `release`.
+- `modules[0]`: `name` = `entry`, `srcPath` = `./entry`, one target `default` applying to product `default`.
+
+The sanitized file parses as valid JSON5 and the only remaining `profile` token is the `buildModeSet` entry name, not a signing reference. Working-tree diff against `HEAD` is limited to the removal of `signingConfigs` and the `signingConfig` binding plus the pre-existing addition of `targetSdkVersion`: 1 insertion, 2 deletions. Bundle identity `com.azurekiln.zentick` and all product/UI values are untouched.
+
+The file is therefore safe to stage. Cloud release signing is expected to supply credentials at build time per `signing-ci.md`; no signing material is required in the public tree.
+
 ## Files found
 
 - `ohos/build-profile.json5` — local signing secrets and machine certificate paths; public push blocker.

@@ -5,9 +5,9 @@
 - [x] User consented to task creation and planning.
 - [x] Initial Git, source, tracking, signing and topology research persisted.
 - [x] PRD, design and ordered execution plan prepared.
-- [ ] Final user review approves execution and the shared product-registration impact.
+- [x] User approved execution ("做啊。。。"); central owner accepted and completed the registration through PR #8.
 - [x] Curated context manifests contain real spec/research entries.
-- [ ] task.py start follows approval only.
+- [x] Task started after approval; migration branch is feat/github-migration.
 
 ## Ordered implementation
 
